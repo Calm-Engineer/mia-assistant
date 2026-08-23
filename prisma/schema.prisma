@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+//
+// Tables: Task, Note, Contact, Preference, ConversationHistory, Document,
+//        EmailRecord (email log), CalendarAuditLog (calendar log), RoutingLog (agent routing log),
+//        ResearchCache, ApiCallLog
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// MIA Core: agent routing log (which agent was chosen, confidence, params)
+model RoutingLog {
+  id              String   @id @default(cuid())
+  requestId       String   // groups all routing decisions for one user message
+  userMessage     String
+  agent           String   // ARIA | CAL | REX | NOVA | SAGE | MEMO
+  confidence      Float
+  reason          String?  // why this agent was selected
+  extractedParams String   // JSON string of parameters for the agent
+  createdAt       DateTime @default(now())
+}
+
+// ARIA: sent and tracked emails (Gmail message ID, thread, subject, etc.)
+model EmailRecord {
+  id           String   @id @default(cuid())
+  gmailId      String   @unique // Gmail message ID
+  threadId     String?
+  from         String?
+  to           String?
+  subject      String?
+  snippet      String?
+  sentAt       DateTime @default(now()) // when we recorded it (or sent)
+  label        String?  // SENT | TRACKED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// CAL: audit log for all calendar actions
+model CalendarAuditLog {
+  id          String   @id @default(cuid())
+  action      String   // GET_EVENTS | CREATE | DELETE | UPDATE | CHECK_AVAILABILITY | SET_REMINDER | GET_TODAY | FIND_FREE_SLOT
+  calendarId  String?
+  eventId     String?
+  details     String?  // JSON or human-readable summary
+  createdAt   DateTime @default(now())
+}
+
+// REX: task management
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  priority    String    @default("medium") // high | medium | low
+  status      String    @default("pending") // pending | completed
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+}
+
+// NOVA: cache research results for 24 hours
+model ResearchCache {
+  id        String   @id @default(cuid())
+  cacheKey  String   @unique // e.g. "webSearch:query" or "researchTopic:topic:depth"
+  result    String   // JSON string
+  createdAt DateTime @default(now())
+}
+
+// MEMO: notes (tags and content for keyword search)
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  tags      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// MEMO: contacts
+model Contact {
+  id      String  @id @default(cuid())
+  name    String
+  email   String?
+  phone   String?
+  company String?
+  notes   String?
+}
+
+// MEMO: user preferences (key unique)
+model Preference {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// MEMO: conversation context for recall
+model ConversationHistory {
+  id        String   @id @default(cuid())
+  sessionId String
+  summary   String
+  createdAt DateTime @default(now())
+}
+
+// API: log every chat (or other API) call with timing
+model ApiCallLog {
+  id         String   @id @default(cuid())
+  sessionId  String?
+  method     String   // GET, POST, etc.
+  path       String   // e.g. /api/chat
+  statusCode Int      // 200, 429, 500
+  durationMs Int      // elapsed time
+  createdAt  DateTime @default(now())
+}
+
+// SAGE: document storage and metadata
+model Document {
+  id         String   @id @default(cuid())
+  filename   String
+  type       String
+  size       Int      @default(0)
+  content    String?
+  summary    String?
+  category   String   @default("Other")
+  uploadedAt DateTime @default(now())
+}
