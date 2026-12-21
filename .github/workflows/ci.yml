@@ -1,0 +1,35 @@
+name: ci
+
+# MIA is parked and runs locally only. This checks that it still installs, typechecks and builds.
+# Dummy env values from .env.example: nothing connects to a real service.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: install + prisma generate + typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: cp .env.example .env.local
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npx next build
+      - name: npm audit (high and critical, report)
+        run: npm audit --audit-level=high || echo "::warning::npm audit found high or critical issues"

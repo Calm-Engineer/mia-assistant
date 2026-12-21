@@ -1,11 +1,13 @@
 import MiaChat from '@/components/MiaChat';
 
-export default function ChatPage({
+export default async function ChatPage({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string }>;
 }) {
-  const initialMessage = typeof searchParams?.q === 'string' ? decodeURIComponent(searchParams.q) : '';
+  // Next.js 15+: searchParams is a Promise.
+  const { q } = await searchParams;
+  const initialMessage = typeof q === 'string' ? decodeURIComponent(q) : '';
   return (
     <main className="h-screen">
       <MiaChat
